@@ -13,6 +13,9 @@ import java.util.function.Function;
 import static org.objectweb.asm.Opcodes.*;
 
 public class LoginListener extends ClassVisitor implements Function<ClassVisitor, ClassVisitor> {
+    static final String INITIALIZE_TRANSACTION = "vanillacord$initializeTransaction";
+    static final String INITIALIZE_TRANSACTION_DESCRIPTOR = "(Ljava/lang/Object;)Z";
+
     private final Package file;
     private final MethodData extension;
     private final String profileNameAccessor;
@@ -50,6 +53,35 @@ public class LoginListener extends ClassVisitor implements Function<ClassVisitor
     public ClassVisitor apply(ClassVisitor visitor) {
         cv = visitor;
         return this;
+    }
+
+    @Override
+    public void visitEnd() {
+        MethodVisitor mv = super.visitMethod(ACC_PUBLIC | ACC_FINAL | ACC_SYNTHETIC,
+                INITIALIZE_TRANSACTION, INITIALIZE_TRANSACTION_DESCRIPTOR, null, null);
+        mv.visitCode();
+        mv.visitFieldInsn(GETSTATIC,
+                "vanillacord/server/VanillaCord",
+                "helper",
+                "Lvanillacord/server/ForwardingHelper;"
+        );
+        mv.visitVarInsn(ALOAD, 0);
+        mv.visitFieldInsn(GETFIELD,
+                file.sources.connection.owner.clazz.type.getInternalName(),
+                file.sources.connection.name,
+                file.sources.connection.descriptor
+        );
+        mv.visitVarInsn(ALOAD, 1);
+        mv.visitMethodInsn(INVOKEVIRTUAL,
+                "vanillacord/server/ForwardingHelper",
+                "initializeTransaction",
+                "(Ljava/lang/Object;Ljava/lang/Object;)Z",
+                false
+        );
+        mv.visitInsn(IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        super.visitEnd();
     }
 
     @Override
