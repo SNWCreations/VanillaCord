@@ -5,6 +5,11 @@
 
 
 # Hide generated artifacts
+build/
+
+# Gradle
+.gradle/
+
+# Packaged artifacts and documentation
 /artifacts/
-/build/
 /javadoc/
