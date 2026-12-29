@@ -15,7 +15,7 @@ repositories {
 
 dependencies {
     implementation("com.alibaba.fastjson2:fastjson2:2.0.51")
-    implementation("org.ow2.asm:asm:9.7")
+    implementation("org.ow2.asm:asm:9.11.1")
     implementation("net.ME1312.ASM:bridge-asm:-PLACEHOLDER")
     compileOnly("com.mojang:authlib:1.5.16")
     compileOnly("io.netty:netty-all:4.0.10.Final")
