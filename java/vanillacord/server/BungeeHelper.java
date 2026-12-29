@@ -1,6 +1,8 @@
 package vanillacord.server;
 
 import bridge.Invocation;
+import com.google.common.collect.LinkedListMultimap;
+import com.google.common.collect.Multimap;
 import com.google.gson.Gson;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
@@ -73,11 +75,11 @@ public class BungeeHelper extends ForwardingHelper {
     public GameProfile injectProfile(Object connection, String username) {
         try {
             Channel channel = new Invocation(PlayerConnection.class).ofMethod("getChannel").with(connection).invoke();
-            GameProfile profile = new GameProfile(channel.attr(UUID_KEY).get(), username);
+            Multimap<String, Property> properties = LinkedListMultimap.create();
             for (Property property : channel.attr(PROPERTIES_KEY).get()) {
-                profile.getProperties().put(property.getName(), property);
+                properties.put(property.getName(), property);
             }
-            return profile;
+            return GameProfileFactory.createProfile(channel.attr(UUID_KEY).get(), username, properties);
         } catch (Exception e) {
             throw QuietException.show(e);
         }

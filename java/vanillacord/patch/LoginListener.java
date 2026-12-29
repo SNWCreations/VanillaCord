@@ -15,10 +15,13 @@ import static org.objectweb.asm.Opcodes.*;
 public class LoginListener extends ClassVisitor implements Function<ClassVisitor, ClassVisitor> {
     private final Package file;
     private final MethodData extension;
+    private final String profileNameAccessor;
 
     public LoginListener(Package file) throws Throwable {
         super(ASM9);
         this.file = file;
+        profileNameAccessor = file.types.loadClass("com/mojang/authlib/GameProfile")
+                .extended(file.types.loadClass("java/lang/Record")) ? "name" : "getName";
         for (FieldData field : file.sources.login.owner.fields.values()) {
             if ((field.access & ACC_STATIC) == 0 && field.type.equals(file.sources.connection.type)) {
                 file.sources.connection = field;
@@ -69,7 +72,7 @@ public class LoginListener extends ClassVisitor implements Function<ClassVisitor
             mv.visitVarInsn(ALOAD, 1);
             mv.visitMethodInsn(INVOKEVIRTUAL,
                     "com/mojang/authlib/GameProfile",
-                    "getName",
+                    profileNameAccessor,
                     "()Ljava/lang/String;",
                     false
             );
