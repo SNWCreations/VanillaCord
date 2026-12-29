@@ -1,0 +1,59 @@
+name: Comment on pull request build
+
+on:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: write
+
+    steps:
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const repo = context.repo;
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              ...repo,
+              run_id: run.id,
+              per_page: 100,
+            });
+
+            const artifactName = new RegExp(`^VanillaCord-pr-([1-9][0-9]*)-${run.run_attempt}$`);
+            const candidates = artifacts.filter(artifact => !artifact.expired && artifactName.test(artifact.name));
+            if (candidates.length !== 1) {
+              core.setFailed('Expected one VanillaCord artifact for this build attempt.');
+              return;
+            }
+
+            const artifact = candidates[0];
+            const number = Number(artifact.name.match(artifactName)[1]);
+
+            // GitHub can omit the pull request association for builds from forks.
+            const associated = run.pull_requests ?? [];
+            if (associated.length > 0) {
+              if (!associated.some(pull => pull.number === number && pull.base.repo.id === context.payload.repository.id)) {
+                core.setFailed('The artifact does not belong to an associated pull request.');
+                return;
+              }
+            } else {
+              const { data: pull } = await github.rest.pulls.get({ ...repo, pull_number: number });
+              if (!run.head_repository || pull.head.repo?.id !== run.head_repository.id ||
+                  pull.head.ref !== run.head_branch || pull.head.sha !== run.head_sha) {
+                core.warning('The pull request head no longer matches this build or could not be verified.');
+                return;
+              }
+            }
+
+            const url = `${context.serverUrl}/${repo.owner}/${repo.repo}/actions/runs/${run.id}/artifacts/${artifact.id}`;
+            await github.rest.issues.createComment({
+              ...repo,
+              issue_number: number,
+              body: `VanillaCord build ${run.run_number} succeeded. [Download VanillaCord.jar](${url})`,
+            });

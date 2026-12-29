@@ -39,6 +39,7 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 val runtimeLibraries = configurations.runtimeClasspath
+val githubRunNumber = providers.environmentVariable("GITHUB_RUN_NUMBER")
 val fatJar by tasks.registering(Jar::class) {
     description = "Assembles the executable VanillaCord JAR with its runtime dependencies."
     group = "build"
@@ -46,6 +47,7 @@ val fatJar by tasks.registering(Jar::class) {
     destinationDirectory.set(layout.projectDirectory.dir("artifacts"))
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     manifest.from("resources/META-INF/MANIFEST.MF")
+    githubRunNumber.orNull?.let { manifest.attributes("Implementation-Version" to it) }
 
     from(sourceSets.main.map { it.output })
     from("LICENSE")
